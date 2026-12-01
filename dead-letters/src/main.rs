@@ -12,14 +12,16 @@ fn main() {
         category: String::from("Never Said"),
         date_created: String::from("2026-11-20"),
         message: String::from("There are things I wish I had said."),
+        is_favorite: false,
     }];
 
     println!("DEAD LETTERS");
     println!("============");
-    println!("Letter #1");
-    println!("Title: {}", letters[0].title);
+    print_letter(&letters[0]);
 
     edit_letter(&mut letters);
+    toggle_favorite(&mut letters);
+    show_favorites(&letters);
 
     println!("\nUpdated letter:");
     print_letter(&letters[0]);
@@ -106,7 +108,7 @@ fn edit_letter(letters: &mut [Letter]) {
 }
 
 fn print_letter(letter: &Letter) {
-    println!("Letter #{}", letter.id);
+    println!("{}Letter #{}", letter.favorite_marker(), letter.id);
     println!("Title: {}", letter.title);
 
     match &letter.recipient {
@@ -117,4 +119,54 @@ fn print_letter(letter: &Letter) {
     println!("Category: {}", letter.category);
     println!("Date: {}", letter.date_created);
     println!("Message: {}", letter.message);
+}
+
+fn toggle_favorite(letters: &mut [Letter]) {
+    let id = read_line("\nEnter a letter ID to toggle favorite (or press Enter to cancel): ");
+
+    if id.is_empty() {
+        println!("Favorite action cancelled.");
+        return;
+    }
+
+    let id: u64 = match id.parse() {
+        Ok(id) => id,
+        Err(_) => {
+            println!("Please enter a valid numeric letter ID.");
+            return;
+        }
+    };
+
+    match letters.iter_mut().find(|letter| letter.id == id) {
+        Some(letter) => {
+            letter.toggle_favorite();
+            if letter.is_favorite {
+                println!("Letter #{} added to favorites.", letter.id);
+            } else {
+                println!("Letter #{} removed from favorites.", letter.id);
+            }
+        }
+        None => println!("No letter found with ID {}.", id),
+    }
+}
+
+fn show_favorites(letters: &[Letter]) {
+    println!("\nFAVORITE LETTERS");
+    println!("================");
+
+    let favorites: Vec<&Letter> = letters.iter().filter(|letter| letter.is_favorite).collect();
+
+    if favorites.is_empty() {
+        println!("No favorite letters yet.");
+        return;
+    }
+
+    for letter in favorites {
+        println!(
+            "{} Letter #{} - {}",
+            letter.favorite_marker(),
+            letter.id,
+            letter.title
+        );
+    }
 }

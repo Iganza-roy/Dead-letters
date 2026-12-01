@@ -6,6 +6,7 @@ pub struct Letter {
     pub category: String,
     pub date_created: String,
     pub message: String,
+    pub is_favorite: bool,
 }
 
 impl Letter {
@@ -45,6 +46,14 @@ impl Letter {
         self.message = message.trim().to_string();
         true
     }
+
+    pub fn toggle_favorite(&mut self) {
+        self.is_favorite = !self.is_favorite;
+    }
+
+    pub fn favorite_marker(&self) -> &'static str {
+        if self.is_favorite { "*" } else { "" }
+    }
 }
 
 #[cfg(test)]
@@ -59,6 +68,7 @@ mod tests {
             category: "Never Said".to_string(),
             date_created: "2026-11-20".to_string(),
             message: "Original message".to_string(),
+            is_favorite: false,
         }
     }
 
@@ -95,5 +105,19 @@ mod tests {
         letter.set_recipient("  ");
 
         assert_eq!(letter.recipient, None);
+    }
+
+    #[test]
+    fn toggles_favorite_state() {
+        let mut letter = sample_letter();
+
+        assert!(!letter.is_favorite);
+        letter.toggle_favorite();
+        assert!(letter.is_favorite);
+        assert_eq!(letter.favorite_marker(), "*");
+
+        letter.toggle_favorite();
+        assert!(!letter.is_favorite);
+        assert_eq!(letter.favorite_marker(), "");
     }
 }

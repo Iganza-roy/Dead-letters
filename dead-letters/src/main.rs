@@ -175,8 +175,12 @@ fn show_favorites(letters: &[Letter]) {
 }
 
 fn change_archive_status(letters: &mut [Letter]) {
+<<<<<<< HEAD
     let id =
         read_line("\nEnter a letter ID to change its archive status (or press Enter to cancel): ");
+=======
+    let id = read_line("\nEnter a letter ID to change its archive status (or press Enter to cancel): ");
+>>>>>>> b525841e1813fea42c51c9a8eb044f5d6a461649
 
     if id.is_empty() {
         println!("Status change cancelled.");
@@ -221,9 +225,13 @@ fn change_archive_status(letters: &mut [Letter]) {
     };
 
     letter.status = status;
+<<<<<<< HEAD
     println!(
         "Letter #{} status changed to {}.",
         letter.id,
         letter.status.label()
     );
+=======
+    println!("Letter #{} status changed to {}.", letter.id, letter.status.label());
+>>>>>>> b525841e1813fea42c51c9a8eb044f5d6a461649
 }

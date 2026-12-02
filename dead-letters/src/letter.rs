@@ -76,7 +76,7 @@ impl Letter {
 
 #[cfg(test)]
 mod tests {
-    use super::Letter;
+    use super::{ArchiveStatus, Letter};
 
     fn sample_letter() -> Letter {
         Letter {

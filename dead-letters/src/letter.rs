@@ -1,3 +1,20 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArchiveStatus {
+    Draft,
+    Sealed,
+    Archived,
+}
+
+impl ArchiveStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Draft => "Draft",
+            Self::Sealed => "Sealed",
+            Self::Archived => "Archived",
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Letter {
     pub id: u64,
@@ -7,6 +24,7 @@ pub struct Letter {
     pub date_created: String,
     pub message: String,
     pub is_favorite: bool,
+    pub status: ArchiveStatus,
 }
 
 impl Letter {
@@ -69,6 +87,7 @@ mod tests {
             date_created: "2026-11-20".to_string(),
             message: "Original message".to_string(),
             is_favorite: false,
+            status: ArchiveStatus::Draft,
         }
     }
 
@@ -119,5 +138,12 @@ mod tests {
         letter.toggle_favorite();
         assert!(!letter.is_favorite);
         assert_eq!(letter.favorite_marker(), "");
+    }
+
+    #[test]
+    fn archive_status_has_readable_labels() {
+        assert_eq!(ArchiveStatus::Draft.label(), "Draft");
+        assert_eq!(ArchiveStatus::Sealed.label(), "Sealed");
+        assert_eq!(ArchiveStatus::Archived.label(), "Archived");
     }
 }

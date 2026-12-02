@@ -2,7 +2,7 @@ mod letter;
 
 use std::io::{self, Write};
 
-use letter::Letter;
+use letter::{ArchiveStatus, Letter};
 
 fn main() {
     let mut letters = vec![Letter {
@@ -13,6 +13,7 @@ fn main() {
         date_created: String::from("2026-11-20"),
         message: String::from("There are things I wish I had said."),
         is_favorite: false,
+        status: ArchiveStatus::Draft,
     }];
 
     println!("DEAD LETTERS");
@@ -21,6 +22,7 @@ fn main() {
 
     edit_letter(&mut letters);
     toggle_favorite(&mut letters);
+    change_archive_status(&mut letters);
     show_favorites(&letters);
 
     println!("\nUpdated letter:");
@@ -118,6 +120,7 @@ fn print_letter(letter: &Letter) {
 
     println!("Category: {}", letter.category);
     println!("Date: {}", letter.date_created);
+    println!("Status: {}", letter.status.label());
     println!("Message: {}", letter.message);
 }
 
@@ -169,4 +172,58 @@ fn show_favorites(letters: &[Letter]) {
             letter.title
         );
     }
+}
+
+fn change_archive_status(letters: &mut [Letter]) {
+    let id =
+        read_line("\nEnter a letter ID to change its archive status (or press Enter to cancel): ");
+
+    if id.is_empty() {
+        println!("Status change cancelled.");
+        return;
+    }
+
+    let id: u64 = match id.parse() {
+        Ok(id) => id,
+        Err(_) => {
+            println!("Please enter a valid numeric letter ID.");
+            return;
+        }
+    };
+
+    let letter = match letters.iter_mut().find(|letter| letter.id == id) {
+        Some(letter) => letter,
+        None => {
+            println!("No letter found with ID {}.", id);
+            return;
+        }
+    };
+
+    println!("\nCurrent status: {}", letter.status.label());
+    println!("1. Draft");
+    println!("2. Sealed");
+    println!("3. Archived");
+    println!("4. Cancel");
+
+    let choice = read_line("Choose a status: ");
+    let status = match choice.as_str() {
+        "1" => ArchiveStatus::Draft,
+        "2" => ArchiveStatus::Sealed,
+        "3" => ArchiveStatus::Archived,
+        "4" => {
+            println!("Status change cancelled.");
+            return;
+        }
+        _ => {
+            println!("Invalid selection.");
+            return;
+        }
+    };
+
+    letter.status = status;
+    println!(
+        "Letter #{} status changed to {}.",
+        letter.id,
+        letter.status.label()
+    );
 }

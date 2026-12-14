@@ -15,6 +15,25 @@ impl ArchiveStatus {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArchiveSort {
+    Newest,
+    Oldest,
+    Title,
+    Category,
+}
+
+impl ArchiveSort {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Newest => "Newest first",
+            Self::Oldest => "Oldest first",
+            Self::Title => "Title",
+            Self::Category => "Category",
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Letter {
     pub id: u64,
@@ -25,6 +44,7 @@ pub struct Letter {
     pub message: String,
     pub is_favorite: bool,
     pub status: ArchiveStatus,
+    pub tags: Vec<String>,
 }
 
 impl Letter {
@@ -72,11 +92,68 @@ impl Letter {
     pub fn favorite_marker(&self) -> &'static str {
         if self.is_favorite { "*" } else { "" }
     }
+
+    pub fn add_tag(&mut self, tag: &str) -> bool {
+        let tag = tag.trim();
+        if tag.is_empty() || self.has_tag(tag) {
+            return false;
+        }
+
+        self.tags.push(tag.to_string());
+        true
+    }
+
+    pub fn remove_tag(&mut self, tag: &str) -> bool {
+        let tag = tag.trim();
+        if let Some(index) = self
+            .tags
+            .iter()
+            .position(|existing| existing.eq_ignore_ascii_case(tag))
+        {
+            self.tags.remove(index);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.tags
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(tag.trim()))
+    }
+}
+
+pub fn sorted_letters(letters: &[Letter], sort: ArchiveSort) -> Vec<&Letter> {
+    let mut sorted: Vec<&Letter> = letters.iter().collect();
+
+    sorted.sort_by(|left, right| {
+        let by_id = || left.id.cmp(&right.id);
+        match sort {
+            ArchiveSort::Newest => right
+                .date_created
+                .cmp(&left.date_created)
+                .then_with(|| right.id.cmp(&left.id)),
+            ArchiveSort::Oldest => left.date_created.cmp(&right.date_created).then_with(by_id),
+            ArchiveSort::Title => left
+                .title
+                .to_lowercase()
+                .cmp(&right.title.to_lowercase())
+                .then_with(by_id),
+            ArchiveSort::Category => left
+                .category
+                .to_lowercase()
+                .cmp(&right.category.to_lowercase())
+                .then_with(by_id),
+        }
+    });
+
+    sorted
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ArchiveStatus, Letter};
+    use super::{ArchiveSort, ArchiveStatus, Letter, sorted_letters};
 
     fn sample_letter() -> Letter {
         Letter {
@@ -88,6 +165,7 @@ mod tests {
             message: "Original message".to_string(),
             is_favorite: false,
             status: ArchiveStatus::Draft,
+            tags: Vec::new(),
         }
     }
 
@@ -145,5 +223,39 @@ mod tests {
         assert_eq!(ArchiveStatus::Draft.label(), "Draft");
         assert_eq!(ArchiveStatus::Sealed.label(), "Sealed");
         assert_eq!(ArchiveStatus::Archived.label(), "Archived");
+    }
+
+    #[test]
+    fn tags_are_trimmed_case_insensitive_and_removable() {
+        let mut letter = sample_letter();
+
+        assert!(letter.add_tag("  Important "));
+        assert!(!letter.add_tag("important"));
+        assert!(!letter.add_tag("  "));
+        assert!(letter.has_tag("IMPORTANT"));
+        assert!(letter.remove_tag("important"));
+        assert!(!letter.has_tag("important"));
+    }
+
+    #[test]
+    fn sorts_letters_by_requested_order() {
+        let mut older = sample_letter();
+        older.id = 1;
+        older.title = "Zebra".to_string();
+        older.category = "Memories".to_string();
+        older.date_created = "2026-01-01".to_string();
+
+        let mut newer = sample_letter();
+        newer.id = 2;
+        newer.title = "apple".to_string();
+        newer.category = "Confessions".to_string();
+        newer.date_created = "2026-12-01".to_string();
+
+        let letters = vec![older, newer];
+
+        assert_eq!(sorted_letters(&letters, ArchiveSort::Newest)[0].id, 2);
+        assert_eq!(sorted_letters(&letters, ArchiveSort::Oldest)[0].id, 1);
+        assert_eq!(sorted_letters(&letters, ArchiveSort::Title)[0].id, 2);
+        assert_eq!(sorted_letters(&letters, ArchiveSort::Category)[0].id, 2);
     }
 }

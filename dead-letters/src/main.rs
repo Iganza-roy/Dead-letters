@@ -2,7 +2,7 @@ mod letter;
 
 use std::io::{self, Write};
 
-use letter::{ArchiveStatus, Letter};
+use letter::{ArchiveSort, ArchiveStatus, Letter, sorted_letters};
 
 fn main() {
     let mut letters = vec![Letter {
@@ -14,6 +14,7 @@ fn main() {
         message: String::from("There are things I wish I had said."),
         is_favorite: false,
         status: ArchiveStatus::Draft,
+        tags: vec![String::from("unsent")],
     }];
 
     println!("DEAD LETTERS");
@@ -23,6 +24,9 @@ fn main() {
     edit_letter(&mut letters);
     toggle_favorite(&mut letters);
     change_archive_status(&mut letters);
+    manage_tags(&mut letters);
+    show_tagged_letters(&letters);
+    show_sorted_letters(&letters);
     show_favorites(&letters);
 
     println!("\nUpdated letter:");
@@ -121,6 +125,12 @@ fn print_letter(letter: &Letter) {
     println!("Category: {}", letter.category);
     println!("Date: {}", letter.date_created);
     println!("Status: {}", letter.status.label());
+    let tags = if letter.tags.is_empty() {
+        "None".to_string()
+    } else {
+        letter.tags.join(", ")
+    };
+    println!("Tags: {}", tags);
     println!("Message: {}", letter.message);
 }
 
@@ -175,12 +185,8 @@ fn show_favorites(letters: &[Letter]) {
 }
 
 fn change_archive_status(letters: &mut [Letter]) {
-<<<<<<< HEAD
     let id =
         read_line("\nEnter a letter ID to change its archive status (or press Enter to cancel): ");
-=======
-    let id = read_line("\nEnter a letter ID to change its archive status (or press Enter to cancel): ");
->>>>>>> b525841e1813fea42c51c9a8eb044f5d6a461649
 
     if id.is_empty() {
         println!("Status change cancelled.");
@@ -225,13 +231,129 @@ fn change_archive_status(letters: &mut [Letter]) {
     };
 
     letter.status = status;
-<<<<<<< HEAD
     println!(
         "Letter #{} status changed to {}.",
         letter.id,
         letter.status.label()
     );
-=======
-    println!("Letter #{} status changed to {}.", letter.id, letter.status.label());
->>>>>>> b525841e1813fea42c51c9a8eb044f5d6a461649
+}
+
+fn manage_tags(letters: &mut [Letter]) {
+    let id = read_line("\nEnter a letter ID to manage tags (or press Enter to cancel): ");
+
+    if id.is_empty() {
+        println!("Tag editing cancelled.");
+        return;
+    }
+
+    let id: u64 = match id.parse() {
+        Ok(id) => id,
+        Err(_) => {
+            println!("Please enter a valid numeric letter ID.");
+            return;
+        }
+    };
+
+    let letter = match letters.iter_mut().find(|letter| letter.id == id) {
+        Some(letter) => letter,
+        None => {
+            println!("No letter found with ID {}.", id);
+            return;
+        }
+    };
+
+    println!("\nCurrent tags: {}", display_tags(&letter.tags));
+    println!("1. Add a tag");
+    println!("2. Remove a tag");
+    println!("3. Cancel");
+
+    match read_line("Choose an action: ").as_str() {
+        "1" => {
+            let tag = read_line("Tag to add: ");
+            if letter.add_tag(&tag) {
+                println!("Tag added.");
+            } else {
+                println!("Tag is empty or already present.");
+            }
+        }
+        "2" => {
+            let tag = read_line("Tag to remove: ");
+            if letter.remove_tag(&tag) {
+                println!("Tag removed.");
+            } else {
+                println!("That tag was not found.");
+            }
+        }
+        "3" => println!("Tag editing cancelled."),
+        _ => println!("Invalid selection."),
+    }
+}
+
+fn show_tagged_letters(letters: &[Letter]) {
+    let tag = read_line("\nShow letters with tag (or press Enter to skip): ");
+    if tag.is_empty() {
+        println!("Tag filter skipped.");
+        return;
+    }
+
+    println!("\nLETTERS TAGGED \"{}\"", tag);
+    println!("======================");
+    let mut found = false;
+
+    for letter in letters.iter().filter(|letter| letter.has_tag(&tag)) {
+        println!(
+            "{} Letter #{} - {}",
+            letter.favorite_marker(),
+            letter.id,
+            letter.title
+        );
+        found = true;
+    }
+
+    if !found {
+        println!("No letters found with that tag.");
+    }
+}
+
+fn show_sorted_letters(letters: &[Letter]) {
+    println!("\nSORT ARCHIVE");
+    println!("1. Newest first");
+    println!("2. Oldest first");
+    println!("3. Title");
+    println!("4. Category");
+
+    let sort = match read_line("Choose a sort order (or press Enter to skip): ").as_str() {
+        "1" => ArchiveSort::Newest,
+        "2" => ArchiveSort::Oldest,
+        "3" => ArchiveSort::Title,
+        "4" => ArchiveSort::Category,
+        "" => {
+            println!("Sorting skipped.");
+            return;
+        }
+        _ => {
+            println!("Invalid selection.");
+            return;
+        }
+    };
+
+    println!("\nARCHIVE — {}", sort.label());
+    println!("=======================");
+    for letter in sorted_letters(letters, sort) {
+        println!(
+            "{} Letter #{} - {} ({})",
+            letter.favorite_marker(),
+            letter.id,
+            letter.title,
+            letter.category
+        );
+    }
+}
+
+fn display_tags(tags: &[String]) -> String {
+    if tags.is_empty() {
+        "None".to_string()
+    } else {
+        tags.join(", ")
+    }
 }

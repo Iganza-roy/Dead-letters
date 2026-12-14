@@ -186,6 +186,25 @@ mod tests {
     }
 
     #[test]
+    fn invalid_backup_does_not_replace_archive() {
+        let directory = temporary_directory();
+        let archive_path = directory.join("letters.json");
+        let backup_path = directory.join("letters.json.bak");
+        let original = vec![sample_letter()];
+
+        save_letters(&archive_path, &original).expect("archive should save");
+        fs::write(&backup_path, "not valid JSON").expect("invalid backup should be written");
+
+        assert!(restore_backup(&backup_path, &archive_path).is_err());
+        assert_eq!(
+            load_letters(&archive_path).unwrap()[0].title,
+            original[0].title
+        );
+
+        remove_test_directory(&directory);
+    }
+
+    #[test]
     fn export_all_writes_readable_text_with_safe_filenames() {
         let directory = temporary_directory();
         let export_directory = directory.join("exports");

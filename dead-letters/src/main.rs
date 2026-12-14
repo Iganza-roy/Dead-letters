@@ -425,11 +425,23 @@ fn backup_menu(letters: &mut Vec<Letter>) -> io::Result<()> {
 
     match read_line("Choose an option: ").as_str() {
         "1" => {
-            let copied_bytes = create_backup(Path::new(ARCHIVE_PATH), Path::new(BACKUP_PATH))?;
-            println!(
-                "Backup created at '{}' ({} bytes).",
-                BACKUP_PATH, copied_bytes
-            );
+            let backup_path = Path::new(BACKUP_PATH);
+            let may_create = if backup_path.exists() {
+                read_line("A backup already exists. Type 'yes' to replace it: ")
+                    .eq_ignore_ascii_case("yes")
+            } else {
+                true
+            };
+
+            if may_create {
+                let copied_bytes = create_backup(Path::new(ARCHIVE_PATH), backup_path)?;
+                println!(
+                    "Backup created at '{}' ({} bytes).",
+                    BACKUP_PATH, copied_bytes
+                );
+            } else {
+                println!("Backup creation cancelled.");
+            }
         }
         "2" => {
             let confirmation =

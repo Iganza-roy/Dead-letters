@@ -1,11 +1,20 @@
+mod archive;
 mod letter;
 
 use std::io::{self, Write};
+use std::path::Path;
 
+use archive::{
+    create_backup, export_all, export_letter, load_or_create, restore_backup, save_letters,
+};
 use letter::{ArchiveSort, ArchiveStatus, Letter, sorted_letters};
 
-fn main() {
-    let mut letters = vec![Letter {
+const ARCHIVE_PATH: &str = "letters.json";
+const BACKUP_PATH: &str = "letters.json.bak";
+const EXPORT_DIRECTORY: &str = "exports";
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let initial_letters = vec![Letter {
         id: 1,
         title: String::from("Words I Kept"),
         recipient: Some(String::from("An old friend")),
@@ -16,10 +25,15 @@ fn main() {
         status: ArchiveStatus::Draft,
         tags: vec![String::from("unsent")],
     }];
+    let mut letters = load_or_create(Path::new(ARCHIVE_PATH), initial_letters)?;
 
     println!("DEAD LETTERS");
     println!("============");
-    print_letter(&letters[0]);
+    if let Some(letter) = letters.first() {
+        print_letter(letter);
+    } else {
+        println!("The archive is empty.");
+    }
 
     edit_letter(&mut letters);
     toggle_favorite(&mut letters);
@@ -29,8 +43,18 @@ fn main() {
     show_sorted_letters(&letters);
     show_favorites(&letters);
 
-    println!("\nUpdated letter:");
-    print_letter(&letters[0]);
+    save_letters(Path::new(ARCHIVE_PATH), &letters)?;
+    export_menu(&letters)?;
+    backup_menu(&mut letters)?;
+
+    println!("\nCurrent archive:");
+    if let Some(letter) = letters.first() {
+        print_letter(letter);
+    } else {
+        println!("The archive is empty.");
+    }
+
+    Ok(())
 }
 
 fn read_line(prompt: &str) -> String {
@@ -356,4 +380,70 @@ fn display_tags(tags: &[String]) -> String {
     } else {
         tags.join(", ")
     }
+}
+
+fn export_menu(letters: &[Letter]) -> io::Result<()> {
+    println!("\nEXPORT LETTERS");
+    println!("1. Export all letters");
+    println!("2. Export one letter");
+    println!("3. Skip");
+
+    match read_line("Choose an export option: ").as_str() {
+        "1" => {
+            let paths = export_all(letters, Path::new(EXPORT_DIRECTORY))?;
+            println!(
+                "Exported {} letter(s) to '{}'.",
+                paths.len(),
+                EXPORT_DIRECTORY
+            );
+        }
+        "2" => {
+            let id = read_line("Enter the letter ID to export: ");
+            match id.parse::<u64>() {
+                Ok(id) => match letters.iter().find(|letter| letter.id == id) {
+                    Some(letter) => {
+                        let path = export_letter(letter, Path::new(EXPORT_DIRECTORY))?;
+                        println!("Exported letter #{} to '{}'.", id, path.display());
+                    }
+                    None => println!("No letter found with ID {}.", id),
+                },
+                Err(_) => println!("Please enter a valid numeric letter ID."),
+            }
+        }
+        "3" | "" => println!("Export skipped."),
+        _ => println!("Invalid selection."),
+    }
+
+    Ok(())
+}
+
+fn backup_menu(letters: &mut Vec<Letter>) -> io::Result<()> {
+    println!("\nBACKUP AND RESTORE");
+    println!("1. Create a backup");
+    println!("2. Restore from backup");
+    println!("3. Skip");
+
+    match read_line("Choose an option: ").as_str() {
+        "1" => {
+            let copied_bytes = create_backup(Path::new(ARCHIVE_PATH), Path::new(BACKUP_PATH))?;
+            println!(
+                "Backup created at '{}' ({} bytes).",
+                BACKUP_PATH, copied_bytes
+            );
+        }
+        "2" => {
+            let confirmation =
+                read_line("Restoring replaces the current archive. Type 'yes' to continue: ");
+            if confirmation.eq_ignore_ascii_case("yes") {
+                *letters = restore_backup(Path::new(BACKUP_PATH), Path::new(ARCHIVE_PATH))?;
+                println!("Archive restored from '{}'.", BACKUP_PATH);
+            } else {
+                println!("Restore cancelled.");
+            }
+        }
+        "3" | "" => println!("Backup/restore skipped."),
+        _ => println!("Invalid selection."),
+    }
+
+    Ok(())
 }

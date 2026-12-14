@@ -1,8 +1,16 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ArchiveStatus {
     Draft,
     Sealed,
     Archived,
+}
+
+impl Default for ArchiveStatus {
+    fn default() -> Self {
+        Self::Draft
+    }
 }
 
 impl ArchiveStatus {
@@ -34,7 +42,7 @@ impl ArchiveSort {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Letter {
     pub id: u64,
     pub title: String,
@@ -42,8 +50,11 @@ pub struct Letter {
     pub category: String,
     pub date_created: String,
     pub message: String,
+    #[serde(default)]
     pub is_favorite: bool,
+    #[serde(default)]
     pub status: ArchiveStatus,
+    #[serde(default)]
     pub tags: Vec<String>,
 }
 
